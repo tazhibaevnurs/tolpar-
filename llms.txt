@@ -1,0 +1,19 @@
+# Tolpar
+
+> Tolpar is a travel money companion: a fast currency converter for travelers with live mid-market rates for 51 currencies, a built-in calculator keypad, bill splitting with tips, and exchange-desk fee estimates. It works offline as an installable web app (PWA) and is available in 10 languages.
+
+Rates come from ExchangeRate-API (open.er-api.com) and are updated once a day. The app refreshes them on open and every 6 hours, and keeps the last known rates for offline use. Rates are for reference only and are not financial advice.
+
+## Tools
+
+- [Currency converter](https://tolpar.app/): convert between 51 currencies with flags, search by country, custom calculator keypad
+- [Bill splitting and tips](https://tolpar.app/): split a bill between people and add a tip in any currency
+- [Exchange fee estimate](https://tolpar.app/): see how much you actually receive after an exchange desk or bank markup
+
+## Languages
+
+English, Español, Français, Português (Portugal), Русский, Deutsch, Türkçe, Oʻzbekcha, Қазақша, Кыргызча
+
+## Data source
+
+- [ExchangeRate-API](https://www.exchangerate-api.com): daily mid-market reference rates

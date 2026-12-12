@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tolpar: Currency Converter Rates</title>
+<meta name="claude:search" content="Tolpar — многоязычный конвертер валют (10 языков, включая русский, английский, кыргызский, казахский, узбекский, турецкий, португальский, испанский, французский и немецкий) в стиле посадочного талона на фоне озера и гор с эффектом матового стекла: каждая валюта с флагом страны на отдельной карточке-билете, активная отмечена солнечно-жёлтым корешком, своя клавиатура-калькулятор, поиск валют по стране, чаевые и деление счёта, комиссия обменника. Прототип мобильного приложения, похожий на currency converter или калькулятор курсов.">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--lake:light-dark(#0b4f6c,#062c3d);--paper:light-dark(#ffffff,#0f3a4d);--ink:light-dark(#0a1f2b,#eaf3f6);--mute:light-dark(#53656f,#9db3bd);--line:light-dark(#d5e2e7,#235266);--key:light-dark(#e8f0f3,#174558);--sun:#ffc93c;--glass:light-dark(rgba(255,255,255,.66),rgba(14,52,70,.55));--glass2:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.07));--rim:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.14));--blur:blur(18px) saturate(170%);--onlake:#eaf3f6;--lakemute:#a9c6d2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--lake);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.u{font-family:Unbounded,"Golos Text",system-ui,sans-serif}
+@media (prefers-reduced-transparency:reduce){:root{--glass:var(--paper);--glass2:var(--key);--blur:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:var(--paper);--glass2:var(--key)}}
+.gl{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--rim)}
+.bgx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(170deg,light-dark(#0d6488,#073246),var(--lake) 55%)}
+.bgx .sun{position:absolute;width:62vmin;height:62vmin;right:-14vmin;top:-12vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,201,60,.75),rgba(255,201,60,.22) 45%,transparent 70%)}
+.bgx .tq{position:absolute;width:70vmin;height:70vmin;left:-25vmin;top:38%;border-radius:50%;background:radial-gradient(circle,rgba(46,196,182,.45),transparent 65%)}
+.bgx svg{position:absolute;left:0;bottom:0;width:100%;height:46vh}
+body{background:var(--lake)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,480px);justify-content:center;gap:32px}
+@media(min-width:720px){.app{grid-template-columns:minmax(0,680px);padding:24px 24px 0}}
+@media(min-width:960px){.app{grid-template-columns:minmax(0,900px);padding:32px 32px 0}}
+@media(min-width:1280px){.app{grid-template-columns:minmax(0,860px) 380px;gap:28px;align-items:start}}
+.main{display:flex;flex-direction:column;min-height:100dvh}
+@media(min-width:720px){.main{min-height:0;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 60px -30px rgba(0,0,0,.5);margin-bottom:32px}}
+@media(min-width:960px){.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:'top top' 'list pad' 'row pad' 'sp pad';grid-template-rows:auto auto auto 1fr;column-gap:20px;padding:8px 20px 20px}
+.top{grid-area:top;padding-inline:4px}.list{grid-area:list;padding:6px 0 4px}.row2{grid-area:row;padding:8px 0 0}.drawer{grid-area:pad;align-self:start;position:sticky!important;top:24px;border-radius:24px!important;border:1px solid var(--rim)}
+.t:hover{transform:translateY(-2px)}.t{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.body{min-height:84px}.kbd{display:flex!important}}
+.top{display:flex;align-items:center;gap:12px;padding:18px 18px 10px;color:var(--onlake)}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--sun);display:grid;place-items:center;flex:none;color:#0a1f2b}
+.top h1{margin:0;font:700 20px/1.1 Unbounded,sans-serif;letter-spacing:-.01em}
+.top .st{font-size:13px;color:var(--lakemute)}
+.top{position:relative}
+.lb{width:auto!important;padding:0 12px;display:flex!important;gap:6px;font:700 13px Unbounded,system-ui,sans-serif}
+#langMenu{top:calc(100% - 6px);left:auto;right:18px;min-width:220px;max-height:min(560px,75vh)}
+#langMenu b{width:auto}
+.ib{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-left:8px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.22);color:var(--onlake);flex:none}
+</style>
+<div class="bgx" aria-hidden="true"><svg viewBox="0 0 1200 400" preserveAspectRatio="none"><path d="M0 400V250l120-90 90 60 140-150 110 110 80-50 160 140 120-120 150 110 110-80 120 90v130z" fill="rgba(255,255,255,.08)"/><path d="M350 70l-38 40 20-4 18 14 22-12 16 6z M770 180l-30 30 18-2 14 10 14-8z" fill="rgba(255,255,255,.22)"/><path d="M0 400V310l160-70 120 50 170-110 150 100 140-60 170 90 150-70 140 60v100z" fill="rgba(255,255,255,.07)"/><path d="M0 400v-50c200-30 400-30 600-10s400 20 600-10v70z" fill="rgba(46,196,182,.14)"/></svg></div>
+<div class="app">
+<div class="main">
+<header class="top">
+  <div class="logo" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 32 32" fill="currentColor"><path d="M4 22c3-1 5-3 7-6l3 1c1 0 2-1 3-2l2-4c1-2 3-3 5-3l3 1-2 2c-1 0-2 1-2 2v3c0 2-1 4-3 5l-1 5h-2l-1-4-4 1-2 3H9l1-3c-2 0-4 0-6-1z"/><path d="M12 13C9 9 5 8 2 9c3 1 5 3 6 6zM15 11c-1-4-4-7-7-8 1 3 2 6 4 8z" opacity=".7"/></svg></div>
+  <div style="margin-right:auto"><h1>Tolpar</h1><div class="st" id="upd"></div></div>
+  <button class="ib lb" id="langBtn" aria-haspopup="listbox" aria-expanded="false" data-ia="lang"><img class="flag" id="langFlag" alt="" style="width:22px;height:22px"><span id="langCode"></span></button><div class="menu" id="langMenu" role="listbox" data-ia="lang"></div>
+  <button class="ib" id="toolsBtn" data-ia="toolsA"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</header>
+
+<style>
+.list{padding:6px 14px 4px;display:grid;gap:10px;flex:1}
+.t{position:relative;display:grid;grid-template-columns:88px 0 minmax(0,1fr);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:18px;box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px light-dark(rgba(255,255,255,.35),rgba(255,255,255,.06));transition:transform .2s;
+ -webkit-mask:radial-gradient(circle 8px at 88px 0,#0000 7.5px,#000 8.5px) top/100% 51% no-repeat,radial-gradient(circle 8px at 88px 100%,#0000 7.5px,#000 8.5px) bottom/100% 51% no-repeat;
+ mask:radial-gradient(circle 8px at 88px 0,#0000 7.5px,#000 8.5px) top/100% 51% no-repeat,radial-gradient(circle 8px at 88px 100%,#0000 7.5px,#000 8.5px) bottom/100% 51% no-repeat}
+.hit{position:absolute;inset:0;border-radius:18px;z-index:1}
+.stub{padding:12px 8px 10px 14px;display:flex;flex-direction:column;gap:7px;justify-content:center;border-radius:18px 0 0 18px;transition:background .2s}
+.t.on .stub{background:linear-gradient(160deg,#ffd666,#ffc23a);color:#0a1f2b}
+.flag{width:30px;height:30px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px var(--line);background:var(--key);display:block}
+.t.on .flag{box-shadow:0 0 0 2px #0a1f2b}
+.code{font:700 17px/1 Unbounded,sans-serif}
+.cut{border-left:2px dashed light-dark(rgba(11,79,108,.25),rgba(255,255,255,.2));margin:10px 0}
+.body{padding:10px 14px 10px 16px;display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:76px}
+.amt{font-weight:600;line-height:1.15;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.t.on{background:light-dark(rgba(255,247,222,.92),var(--glass));box-shadow:inset 0 1px 0 var(--rim),0 0 0 2px light-dark(rgba(255,201,60,.9),rgba(255,201,60,.35)),0 12px 28px -14px light-dark(rgba(180,120,0,.55),rgba(0,0,0,.6))}
+.t.on .amt{color:light-dark(#a35a00,var(--sun))}
+.t.on .amt.sel{color:light-dark(#0a1f2b,var(--sun))}
+.t.on .meta{color:light-dark(#7a5a12,var(--mute))}
+.amt.sel span{background:light-dark(#ffd23f,rgba(255,201,60,.16));border-radius:8px;padding:0 6px;margin-right:-6px;box-decoration-break:clone}
+.amt.flip span{display:inline-block;animation:roll .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes roll{0%{transform:translateY(55%);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rise{0%{opacity:0;transform:translateY(16px) scale(.98)}100%{opacity:1;transform:none}}
+.intro .t{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*65ms)}
+.intro~.row2{animation:rise .55s .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sweep{0%{background-size:0% 100%}100%{background-size:100% 100%}}
+.t.just .stub{background-repeat:no-repeat;background-position:left;animation:sweep .38s cubic-bezier(.3,.7,.2,1)}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.t.just .flag{animation:pop .42s cubic-bezier(.3,.7,.2,1)}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+.amt.done span{display:inline-block;animation:pulse .35s ease;transform-origin:right center}
+
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--mute)}
+.meta .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta .rt{white-space:nowrap}
+.expr{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit{position:relative;z-index:3;display:none;gap:6px;justify-content:flex-end;margin-top:6px}.editing .edit{display:flex}.editing .meta .rt{display:none}
+.edit button{width:44px;height:44px;border-radius:12px;background:var(--key);display:grid;place-items:center}
+.row2{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 12px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.22);color:var(--onlake);font-weight:600;font-size:15px;white-space:nowrap}
+.chip.on{background:var(--sun);color:#0a1f2b}
+</style>
+<div class="list" id="list" aria-live="polite"></div>
+<div class="row2"><button class="chip" id="addBtn" data-i="add"></button><button class="chip" id="editBtn"></button><button class="chip" id="shareBtn" data-i="copy"></button></div>
+
+<style>
+.drawer{position:sticky;bottom:0;z-index:5;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-top:1px solid var(--rim);border-radius:28px 28px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -18px rgba(0,0,0,.5)}
+.kbd{display:none;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:12px;font-size:13px;color:var(--mute)}
+.kbd kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:var(--glass2);border:1px solid var(--rim);font:600 12px "Golos Text",system-ui,sans-serif;color:var(--ink)}
+.ad{border:1.5px dashed light-dark(rgba(11,79,108,.25),rgba(255,255,255,.2));border-radius:12px;height:44px;display:grid;place-items:center;font-size:13px;color:var(--mute);margin-bottom:10px}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad button{min-height:56px;border-radius:16px;background:var(--glass2);box-shadow:inset 0 1px 0 var(--rim);font-size:23px;font-weight:500;transition:transform .08s}
+.pad button{transition:transform .12s cubic-bezier(.3,.7,.2,1),background .2s}
+.pad button:active{transform:scale(.93);background:var(--rim);transition-duration:.04s}
+.pad .eq:active{background:#ffe08a}
+.pad .op{color:light-dark(#0b4f6c,#7fd0ee);font-weight:600}.pad .eq{background:linear-gradient(160deg,#ffd666,#ffc23a);color:#0a1f2b;font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140px);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:14px;transition:transform .35s cubic-bezier(.2,.85,.25,1.2);z-index:60;max-width:90vw}
+.toast.show{transform:translateX(-50%)}
+</style>
+<div class="drawer">
+<div class="ad" data-i="ad"></div>
+<div class="pad" id="pad"></div>
+<div class="kbd" aria-hidden="true"><span data-i="kbdHint"></span> <span><kbd>0–9</kbd> <kbd>+ − * /</kbd></span><span><kbd>Enter</kbd> <span data-i="calc"></span></span><span><kbd>Esc</kbd> <span data-i="clear"></span></span></div>
+</div>
+</div>
+
+<style>
+.side{padding:0 14px 32px;display:grid;gap:16px;align-content:start;color:var(--onlake)}
+@keyframes slide{0%{transform:translateX(30%);opacity:0}100%{transform:none;opacity:1}}
+@media(max-width:1279px){.side{display:none}.side.open{animation:slide .32s cubic-bezier(.2,.85,.2,1);display:grid;position:fixed;inset:0;background:var(--lake);z-index:20;overflow:auto;padding-top:18px}}
+.side h2{margin:0;font:700 20px Unbounded,sans-serif}
+.closeSide{display:none}@media(max-width:1279px){.closeSide{display:grid}}
+@media(min-width:1280px){#toolsBtn{display:none}.side{padding-top:8px}}
+@media(min-width:720px) and (max-width:1279px){.side.open{left:auto;width:420px;box-shadow:-20px 0 50px rgba(0,0,0,.35)}}
+.hd{display:flex;align-items:center;gap:10px;margin:0}
+.hd i{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--glass2);border:1px solid var(--rim);color:var(--ink);flex:none}
+.hd h3{margin:0;font:700 16px Unbounded,sans-serif;letter-spacing:-.01em}
+.hd small{display:block;font:400 13px "Golos Text",system-ui,sans-serif;color:var(--mute);letter-spacing:0}
+.rc{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--ink);padding:20px 18px 30px;border-radius:20px 20px 0 0;display:grid;gap:16px;
+ -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x;
+ mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x}
+.billIn{position:relative;display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--line);padding:4px 0 8px}
+.billIn:focus-within{border-color:var(--ink)}
+.billIn .flag{width:28px;height:28px}
+.billIn input{flex:1;border:0;background:none;font:700 30px/1.2 "Golos Text",system-ui,sans-serif;color:var(--ink);padding:0;width:100%}
+.billIn input:focus{outline:none}
+.cur{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px 4px 5px;border-radius:22px;background:var(--glass2);border:1px solid var(--rim);font:700 14px Unbounded,system-ui,sans-serif;flex:none;transition:background .15s}
+.cur:hover{background:var(--rim)}
+.menu{color:var(--ink);position:absolute;top:calc(100% + 6px);left:0;z-index:10;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);display:none;min-width:240px;max-height:300px;overflow:auto;gap:2px}
+.menu.open{display:grid;animation:rise .2s cubic-bezier(.2,.8,.2,1)}
+.menu button{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;min-height:44px;text-align:left;font-size:15px}
+.menu button:hover,.menu button:focus-visible{background:var(--key)}
+.menu .flag{width:24px;height:24px}
+.menu b{font:700 13px Unbounded,system-ui,sans-serif;width:44px}
+.menu [aria-selected=true]::after{content:'✓';margin-left:auto;font-weight:700}
+.menu .more{color:var(--mute);border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px}
+.lbl{font-size:13px;color:var(--mute);margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:12px;font-weight:600;font-size:15px;background:var(--glass2);border:1px solid var(--rim);transition:background .15s,transform .1s}
+.seg button:active{transform:scale(.96)}
+.seg button[aria-pressed=true]{background:var(--ink);color:light-dark(#fff,#0a1f2b);border-color:var(--ink)}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:44px;height:44px;border-radius:50%;background:var(--glass2);border:1px solid var(--rim);font-size:22px;font-weight:600;flex:none}
+.step output{font:700 24px Unbounded,system-ui,sans-serif;min-width:36px;text-align:center}
+.ppl{display:flex;gap:3px;flex-wrap:wrap;color:var(--mute);margin-left:auto;justify-content:flex-end;max-width:150px}
+.dots{border-top:2px dashed var(--line);height:0}
+.rl{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:var(--mute)}.rl b{color:var(--ink);font-weight:600}
+.each{position:relative;background:var(--glass2);border:1px solid var(--rim);border-radius:16px;padding:14px 16px;display:grid;gap:4px}
+.each .k{font-size:13px;color:var(--mute)}
+.each .v{font:700 clamp(26px,7vw,32px)/1.1 Unbounded,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere}
+.alt{display:flex;flex-wrap:wrap;gap:6px}
+.alt span{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:20px;padding:4px 4px 4px 4px;font-size:14px;font-weight:600}
+.alt span>i{font-style:normal;padding-right:2px}
+.alt .x{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--mute);font-size:13px;margin:-2px -2px -2px 0}
+.alt .x:hover{background:var(--key);color:var(--ink)}
+.alt .addc{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:20px;border:1.5px dashed light-dark(rgba(11,79,108,.35),rgba(255,255,255,.3));font-size:14px;font-weight:600;color:var(--mute)}
+.alt .addc:hover{color:var(--ink);border-style:solid}
+.altm{top:auto;bottom:calc(100% - 40px);left:8px;right:8px;min-width:0}
+.altm input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--key);padding:8px 12px;font-size:16px;margin-bottom:4px}
+.alt .flag{width:20px;height:20px}
+.box{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--rim);color:var(--ink);border-radius:20px;padding:18px;display:grid;gap:14px}
+.feeEx{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--glass2);border:1px solid var(--rim);border-radius:14px;padding:12px 14px;font-size:15px}
+.feeEx b{font-weight:700}.feeEx .lost{color:light-dark(#b42318,#ff8a80);font-size:13px}
+.hist{display:grid;gap:4px}
+.hrow{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;text-align:left;width:100%;min-height:52px}
+.hrow:hover{background:var(--glass2)}
+.hrow .flag{width:24px;height:24px;flex:none}
+.hrow span{font-size:14px;color:var(--mute)}.hrow b{margin-left:auto;font-weight:600;white-space:nowrap}
+.empty{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
+.empty kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:var(--glass2);border:1px solid var(--rim);color:var(--ink);font:700 15px "Golos Text",system-ui,sans-serif}
+.note{font-size:13px;color:var(--mute);margin:0}.side>.note{color:var(--lakemute)}
+</style>
+<aside class="side" id="side" data-ia="tools">
+  <div style="display:flex;align-items:center;gap:12px"><h2 data-i="tools"></h2><button class="ib closeSide" id="closeSide" data-ia="close">✕</button></div>
+
+  <section class="rc" data-ia="split">
+    <div class="hd"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></i><h3><span data-i="split"></span><small data-i="splitSub"></small></h3></div>
+    <div><div class="lbl" data-i="billSum"></div><div class="billIn"><button class="cur" id="billCurBtn" aria-haspopup="listbox" aria-expanded="false" data-ia="billCur"><img class="flag" id="billFlag" alt=""><span id="tipCur"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><input type="number" id="bill" inputmode="decimal" value="2400" placeholder="0" data-ia="billSum"><div class="menu" id="billMenu" role="listbox" data-ia="billCur"></div></div></div>
+    <div><div class="lbl" data-i="tips"></div><div class="seg" id="tips" role="group" data-ia="tips"></div></div>
+    <div><div class="lbl" data-i="people"></div><div class="step"><button id="pMinus" data-ia="fewer">−</button><output id="ppl">3</output><button id="pPlus" data-ia="more">+</button><div class="ppl" id="pplIcons" aria-hidden="true"></div></div></div>
+    <div class="dots"></div>
+    <div class="rl"><span data-i="bill"></span><b id="rBill"></b></div>
+    <div class="rl"><span id="rTipL"></span><b id="rTip"></b></div>
+    <div class="rl"><span data-i="total"></span><b id="rTot"></b></div>
+    <div class="each"><span class="k" data-i="each"></span><span class="v" id="rEach"></span><div class="alt" id="rAlt"></div><div class="menu altm" id="altMenu" data-ia="each"><input id="altQ" data-ip="findCur" data-ia="findCur"><div id="altList" role="listbox" aria-multiselectable="true" style="display:grid;gap:2px"></div></div></div>
+  </section>
+
+  <section class="box" data-ia="fee">
+    <div class="hd"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></i><h3><span data-i="fee"></span><small data-i="feeSub"></small></h3></div>
+    <div class="seg" id="fees" role="group" data-ia="fee"></div>
+    <div class="feeEx" id="feeEx"></div>
+  </section>
+
+  <section class="box" data-ia="recent">
+    <div class="hd"><i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i><h3><span data-i="recent"></span><small data-i="recentSub"></small></h3></div>
+    <div class="hist" id="hist"></div>
+  </section>
+  <p class="note" id="protoNote"></p>
+</aside>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(3,20,28,.35);display:none;z-index:40;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex;animation:fade .25s ease}
+.sheet.open .sh{animation:up .38s cubic-bezier(.2,.85,.2,1)}
+@keyframes fade{0%{opacity:0}100%{opacity:1}}
+@keyframes up{0%{transform:translateY(60%);opacity:.4}100%{transform:none;opacity:1}}
+.ci{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
+.sh{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--rim);width:min(480px,100%);height:85dvh;border-radius:28px 28px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sh input{min-height:48px;border-radius:14px;border:1px solid var(--rim);background:var(--glass2);padding:10px 14px;font-size:16px;flex:1}
+.sh .ib{background:var(--key);color:var(--ink);margin:0}
+.cl{overflow:auto;display:grid;gap:2px;align-content:start}
+.ci{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;text-align:left;width:100%;min-height:56px}
+.ci:hover{background:var(--glass2)}
+.ci .flag{width:34px;height:34px;flex:none}
+.ci .cc{font:700 14px Unbounded,sans-serif;width:48px;flex:none}
+.ci small{display:block;color:var(--mute);font-size:13px}
+.ci .ck{margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);flex:none;font-size:14px}
+.ci .ck.y{background:var(--sun);border-color:var(--sun);color:#0a1f2b}
+.lab{font-size:13px;color:var(--mute);margin:8px 10px 2px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" data-ia="add">
+  <div class="sh">
+    <div style="display:flex;align-items:center;gap:8px"><input id="q" data-ip="searchPh" data-ia="searchPh"><button class="ib" id="closeSheet" data-ia="done">✓</button></div>
+    <div class="cl" id="cl"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const R={USD:1,EUR:0.925379,RUB:82.442164,KGS:87.910551,KZT:467.210394,CNY:6.688236,UZS:12199.155027,TRY:51.174764,GBP:0.770878,JPY:161.429167,AED:3.6725,KRW:1325.549175,THB:33.947241,INR:92.839915,GEL:2.601215,AMD:360.79453,AZN:1.708081,TJS:9.32573,BYN:3.038518,UAH:45.270398,CHF:0.862824,CAD:1.436699,AUD:1.531354,PLN:4.130853,CZK:22.609163,HKD:7.832036,SGD:1.294547,MYR:4.146529,IDR:18399.400914,VND:26044.032629,EGP:54.250799,SAR:3.75,ILS:3.308554,SEK:10.451384,NOK:9.881673,DKK:6.881177,BRL:5.710325,MXN:19.922427,ZAR:17.547879,NZD:1.861572,PHP:64.152425,PKR:277.516714,MNT:3617.133355,TMT:3.520888,HUF:340.460596,RON:4.92402,BGN:1.809794,QAR:3.64,KWD:0.31267,ARS:1628.0915,CLP:1024.149419};
+const C=[['USD','$','Доллар США','US Dollar','США америка usa united states america'],['EUR','€','Евро','Euro','европа германия франция италия испания europe germany france italy spain netherlands austria greece portugal finland ireland belgium'],['RUB','₽','Российский рубль','Russian Ruble','россия russia'],['KGS','с','Кыргызский сом','Kyrgyz Som','кыргызстан киргизия бишкек kyrgyzstan bishkek'],['KZT','₸','Казахстанский тенге','Kazakh Tenge','казахстан алматы kazakhstan almaty'],['CNY','¥','Китайский юань','Chinese Yuan','китай china'],['UZS','сў','Узбекский сум','Uzbek Som','узбекистан ташкент uzbekistan tashkent'],['TRY','₺','Турецкая лира','Turkish Lira','турция стамбул turkey türkiye istanbul'],['GBP','£','Фунт стерлингов','British Pound','британия англия лондон united kingdom britain england london'],['JPY','¥','Японская иена','Japanese Yen','япония yen japan'],['AED','د','Дирхам ОАЭ','UAE Dirham','оаэ дубай эмираты uae emirates dubai'],['KRW','₩','Южнокорейская вона','South Korean Won','корея сеул south korea seoul'],['THB','฿','Тайский бат','Thai Baht','таиланд тайланд thailand'],['INR','₹','Индийская рупия','Indian Rupee','индия india'],['GEL','₾','Грузинский лари','Georgian Lari','грузия тбилиси georgia tbilisi'],['AMD','֏','Армянский драм','Armenian Dram','армения armenia'],['AZN','₼','Азербайджанский манат','Azerbaijani Manat','азербайджан баку azerbaijan baku'],['TJS','с','Таджикский сомони','Tajik Somoni','таджикистан tajikistan'],['BYN','Br','Белорусский рубль','Belarusian Ruble','беларусь belarus'],['UAH','₴','Украинская гривна','Ukrainian Hryvnia','украина ukraine'],['CHF','Fr','Швейцарский франк','Swiss Franc','швейцария switzerland'],['CAD','$','Канадский доллар','Canadian Dollar','канада canada'],['AUD','$','Австралийский доллар','Australian Dollar','австралия australia'],['PLN','zł','Польский злотый','Polish Zloty','польша poland'],['CZK','Kč','Чешская крона','Czech Koruna','чехия czechia czech republic'],['HKD','$','Гонконгский доллар','Hong Kong Dollar','гонконг hong kong'],['SGD','$','Сингапурский доллар','Singapore Dollar','сингапур singapore'],['MYR','RM','Малайзийский ринггит','Malaysian Ringgit','малайзия malaysia'],['IDR','Rp','Индонезийская рупия','Indonesian Rupiah','индонезия бали indonesia bali'],['VND','₫','Вьетнамский донг','Vietnamese Dong','вьетнам vietnam'],['EGP','£','Египетский фунт','Egyptian Pound','египет egypt'],['SAR','﷼','Саудовский риял','Saudi Riyal','саудовская аравия мекка saudi arabia'],['ILS','₪','Израильский шекель','Israeli Shekel','израиль israel'],['SEK','kr','Шведская крона','Swedish Krona','швеция sweden'],['NOK','kr','Норвежская крона','Norwegian Krone','норвегия norway'],['DKK','kr','Датская крона','Danish Krone','дания denmark'],['BRL','R$','Бразильский реал','Brazilian Real','бразилия brazil'],['MXN','$','Мексиканское песо','Mexican Peso','мексика mexico'],['ZAR','R','Южноафриканский рэнд','South African Rand','юар south africa'],['NZD','$','Новозеландский доллар','New Zealand Dollar','новая зеландия new zealand'],['PHP','₱','Филиппинское песо','Philippine Peso','филиппины philippines'],['PKR','₨','Пакистанская рупия','Pakistani Rupee','пакистан pakistan'],['MNT','₮','Монгольский тугрик','Mongolian Tugrik','монголия mongolia'],['TMT','m','Туркменский манат','Turkmen Manat','туркменистан turkmenistan'],['HUF','Ft','Венгерский форинт','Hungarian Forint','венгрия hungary'],['RON','lei','Румынский лей','Romanian Leu','румыния romania'],['BGN','лв','Болгарский лев','Bulgarian Lev','болгария bulgaria'],['QAR','﷼','Катарский риал','Qatari Riyal','катар qatar'],['KWD','د','Кувейтский динар','Kuwaiti Dinar','кувейт kuwait'],['ARS','$','Аргентинское песо','Argentine Peso','аргентина argentina'],['CLP','$','Чилийское песо','Chilean Peso','чили chile']];
+const INFO=Object.fromEntries(C.map(c=>[c[0],c]));
+const NODEC=new Set(['JPY','KRW','IDR','VND','UZS','CLP','MNT','HUF','ARS','PKR','KZT','AMD']);
+const $=id=>document.getElementById(id);
+let S={list:['USD','KGS','EUR','RUB','KZT','CNY'],act:'USD',expr:'100',fee:0,hist:[]};
+try{const s=JSON.parse(localStorage.getItem('tolpar')||'null');if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('tolpar',JSON.stringify(S))}catch(e){}};
+let editing=false,fresh=true;
+const LFLAG={ru:'ru',en:'gb',ky:'kg',kk:'kz',uz:'uz',tr:'tr',pt:'pt',es:'es',fr:'fr',de:'de'};
+const LANGS=[['en','English','en-US'],['es','Español','es-ES'],['fr','Français','fr-FR'],['pt','Português','pt-PT'],['ru','Русский','ru-RU'],['de','Deutsch','de-DE'],['tr','Türkçe','tr-TR'],['uz','Oʻzbekcha','uz-Latn-UZ'],['kk','Қазақша','kk-KZ'],['ky','Кыргызча','ky-KG']];
+const K='upd tools toolsA close add edit done copy ad kbdHint calc clear typing split splitSub billSum billCur tips people fewer more bill tipN total each addCur fee feeSub lose recent recentSub emptyHist note searchPh popular all notFound findCur copied copyFail minTwo max6 rateOn lang inputHere makeMain up down remove kC kBk kDiv kMul kMin kPlus kEq kDec kPct'.split(' ');
+const RAW={
+ru:['Курсы на {d}','Инструменты','Чаевые, комиссия и история','Закрыть','Добавить валюту','Изменить','Готово','Скопировать','Место для баннера 320×50','Можно печатать с клавиатуры:','посчитать','очистить','вводите сумму','Делим счёт','Чаевые и сколько с каждого','Сумма счёта','Валюта счёта','Чаевые','Сколько человек','Меньше людей','Больше людей','Счёт','Чаевые {n}%','Итого','С каждого','+ Валюта','Комиссия обменника','Сколько получите на руки','теряете {x}','Недавние расчёты','Нажмите, чтобы вернуть','Посчитайте что-нибудь и нажмите «=» — расчёт появится здесь.','Прототип: курсы на {d}, источник open.er-api.com. В приложении они обновляются автоматически.','Код, валюта или страна','Популярные','Все валюты','Такой валюты нет. Попробуйте код (USD) или страну (Турция).','Найти валюту или страну','Скопировано. Вставьте в любой чат','Не удалось скопировать','Нужно минимум две валюты','Можно выбрать до 6 валют','курс на {d}','Язык','сумма вводится здесь','сделать основной','Поднять','Опустить','Убрать','Очистить','Стереть','Разделить','Умножить','Минус','Плюс','Посчитать','Запятая','Процент'],
+en:['Rates as of {d}','Tools','Tip, fee and history','Close','Add currency','Edit','Done','Copy','Ad space 320×50','Type on your keyboard:','calculate','clear','enter amount','Split the bill','Tip and each person’s share','Bill amount','Bill currency','Tip','People','Fewer people','More people','Bill','Tip {n}%','Total','Each pays','+ Currency','Exchange fee','What you actually get','you lose {x}','Recent','Tap to restore','Calculate something and press “=” — it will appear here.','Prototype: rates as of {d}, source open.er-api.com. The app updates them automatically.','Code, currency or country','Popular','All currencies','No such currency. Try a code (USD) or a country (Turkey).','Find currency or country','Copied. Paste it into any chat','Couldn’t copy','Keep at least two currencies','Up to 6 currencies','rate as of {d}','Language','amount is entered here','make main','Move up','Move down','Remove','Clear','Delete','Divide','Multiply','Minus','Plus','Calculate','Decimal point','Percent'],
+ky:['Курстар {d} боюнча','Куралдар','Чайпул, комиссия жана тарых','Жабуу','Валюта кошуу','Өзгөртүү','Даяр','Көчүрүү','Жарнама үчүн орун 320×50','Клавиатурадан терсеңиз болот:','эсептөө','тазалоо','сумманы жазыңыз','Эсепти бөлөбүз','Чайпул жана ар бирине канчадан','Эсептин суммасы','Эсептин валютасы','Чайпул','Канча адам','Азыраак адам','Көбүрөөк адам','Эсеп','Чайпул {n}%','Жыйынтык','Ар бирине','+ Валюта','Алмашуу комиссиясы','Колуңузга канча тиет','{x} жоготосуз','Акыркы эсептөөлөр','Кайтаруу үчүн басыңыз','Бир нерсе эсептеп, «=» басыңыз — эсептөө ушул жерде пайда болот.','Прототип: курстар {d} боюнча, булак open.er-api.com. Тиркемеде алар автоматтык түрдө жаңыланат.','Код, валюта же өлкө','Популярдуу','Бардык валюталар','Мындай валюта жок. Кодду (USD) же өлкөнү жазып көрүңүз.','Валюта же өлкө издөө','Көчүрүлдү. Каалаган чатка коюңуз','Көчүрүү мүмкүн болгон жок','Кеминде эки валюта керек','6 валютага чейин тандоого болот','{d} боюнча курс','Тил','сумма ушул жерге жазылат','негизги кылуу','Жогору','Төмөн','Алып салуу','Тазалоо','Өчүрүү','Бөлүү','Көбөйтүү','Кемитүү','Кошуу','Эсептөө','Үтүр','Пайыз'],
+kk:['{d} бағамдары','Құралдар','Шайпұл, комиссия және тарих','Жабу','Валюта қосу','Өзгерту','Дайын','Көшіру','Жарнама орны 320×50','Пернетақтадан теруге болады:','есептеу','тазалау','соманы енгізіңіз','Шотты бөлеміз','Шайпұл және әрқайсысынан қанша','Шот сомасы','Шот валютасы','Шайпұл','Неше адам','Азырақ адам','Көбірек адам','Шот','Шайпұл {n}%','Барлығы','Әрқайсысынан','+ Валюта','Айырбастау комиссиясы','Қолыңызға қанша тиеді','{x} жоғалтасыз','Соңғы есептеулер','Қайтару үшін басыңыз','Бірдеңе есептеп, «=» басыңыз — есептеу осында пайда болады.','Прототип: бағамдар {d} бойынша, дереккөз open.er-api.com. Қосымшада олар автоматты түрде жаңартылады.','Код, валюта немесе ел','Танымал','Барлық валюталар','Мұндай валюта жоқ. Кодты (USD) немесе елді жазып көріңіз.','Валюта немесе ел іздеу','Көшірілді. Кез келген чатқа қойыңыз','Көшіру мүмкін болмады','Кемінде екі валюта керек','6 валютаға дейін таңдауға болады','{d} бағамы','Тіл','сома осында енгізіледі','негізгі ету','Жоғары','Төмен','Алып тастау','Тазалау','Өшіру','Бөлу','Көбейту','Алу','Қосу','Есептеу','Үтір','Пайыз'],
+uz:['{d} holatiga kurslar','Asboblar','Choychaqa, komissiya va tarix','Yopish','Valyuta qoʻshish','Tahrirlash','Tayyor','Nusxalash','Reklama uchun joy 320×50','Klaviaturadan yozish mumkin:','hisoblash','tozalash','summani kiriting','Hisobni boʻlamiz','Choychaqa va har biridan qancha','Hisob summasi','Hisob valyutasi','Choychaqa','Necha kishi','Kamroq kishi','Koʻproq kishi','Hisob','Choychaqa {n}%','Jami','Har biridan','+ Valyuta','Ayirboshlash komissiyasi','Qoʻlingizga qancha tegadi','{x} yoʻqotasiz','Soʻnggi hisoblar','Qaytarish uchun bosing','Biror narsani hisoblab, «=» ni bosing — hisob shu yerda paydo boʻladi.','Prototip: kurslar {d} holatiga, manba open.er-api.com. Ilovada ular avtomatik yangilanadi.','Kod, valyuta yoki davlat','Ommabop','Barcha valyutalar','Bunday valyuta yoʻq. Kod (USD) yoki davlat nomini yozib koʻring.','Valyuta yoki davlatni qidirish','Nusxalandi. Istalgan chatga qoʻying','Nusxalab boʻlmadi','Kamida ikkita valyuta kerak','6 tagacha valyuta tanlash mumkin','{d} holatiga kurs','Til','summa shu yerga kiritiladi','asosiy qilish','Yuqoriga','Pastga','Olib tashlash','Tozalash','Oʻchirish','Boʻlish','Koʻpaytirish','Ayirish','Qoʻshish','Hisoblash','Vergul','Foiz'],
+tr:['{d} kurları','Araçlar','Bahşiş, komisyon ve geçmiş','Kapat','Para birimi ekle','Düzenle','Bitti','Kopyala','Reklam alanı 320×50','Klavyeden yazabilirsiniz:','hesapla','temizle','tutarı girin','Hesabı bölüşelim','Bahşiş ve kişi başı tutar','Hesap tutarı','Hesap para birimi','Bahşiş','Kaç kişi','Daha az kişi','Daha fazla kişi','Hesap','Bahşiş %{n}','Toplam','Kişi başı','+ Para birimi','Döviz bürosu komisyonu','Elinize geçecek tutar','{x} kaybedersiniz','Son hesaplamalar','Geri getirmek için dokunun','Bir şey hesaplayıp «=» tuşuna basın, hesap burada görünür.','Prototip: kurlar {d} tarihli, kaynak open.er-api.com. Uygulamada otomatik güncellenir.','Kod, para birimi veya ülke','Popüler','Tüm para birimleri','Böyle bir para birimi yok. Kodu (USD) veya ülkeyi deneyin.','Para birimi veya ülke ara','Kopyalandı. İstediğiniz sohbete yapıştırın','Kopyalanamadı','En az iki para birimi gerekli','En fazla 6 para birimi seçilebilir','{d} kuru','Dil','tutar buraya girilir','ana para birimi yap','Yukarı taşı','Aşağı taşı','Kaldır','Temizle','Sil','Böl','Çarp','Eksi','Artı','Hesapla','Virgül','Yüzde']};
+RAW.pt=["Cotações de {d}", "Ferramentas", "Gorjeta, taxa e histórico", "Fechar", "Adicionar moeda", "Editar", "Concluído", "Copiar", "Espaço publicitário 320×50", "Escreva no teclado:", "calcular", "limpar", "introduza o valor", "Dividir a conta", "Gorjeta e quanto cada um paga", "Valor da conta", "Moeda da conta", "Gorjeta", "Pessoas", "Menos pessoas", "Mais pessoas", "Conta", "Gorjeta {n}%", "Total", "Cada um paga", "+ Moeda", "Taxa da casa de câmbio", "Quanto recebe realmente", "perde {x}", "Recentes", "Toque para restaurar", "Faça um cálculo e toque em “=” — ele aparecerá aqui.", "Protótipo: cotações de {d}, fonte open.er-api.com. Na app, são atualizadas automaticamente.", "Código, moeda ou país", "Populares", "Todas as moedas", "Moeda não encontrada. Tente um código (USD) ou um país (Turquia).", "Procurar moeda ou país", "Copiado. Cole em qualquer conversa", "Não foi possível copiar", "Mantenha pelo menos duas moedas", "Até 6 moedas", "cotação de {d}", "Idioma", "o valor é introduzido aqui", "tornar principal", "Mover para cima", "Mover para baixo", "Remover", "Limpar", "Apagar", "Dividir", "Multiplicar", "Menos", "Mais", "Calcular", "Vírgula", "Percentagem"];
+RAW.es=["Tipos de cambio al {d}", "Herramientas", "Propina, comisión e historial", "Cerrar", "Añadir moneda", "Editar", "Listo", "Copiar", "Espacio publicitario 320×50", "Escribe con el teclado:", "calcular", "borrar", "introduce el importe", "Dividir la cuenta", "Propina y cuánto paga cada uno", "Importe de la cuenta", "Moneda de la cuenta", "Propina", "Personas", "Menos personas", "Más personas", "Cuenta", "Propina {n} %", "Total", "Cada uno paga", "+ Moneda", "Comisión de la casa de cambio", "Lo que recibes realmente", "pierdes {x}", "Recientes", "Toca para recuperar", "Haz un cálculo y pulsa «=»: aparecerá aquí.", "Prototipo: tipos de cambio al {d}, fuente open.er-api.com. En la app se actualizan automáticamente.", "Código, moneda o país", "Populares", "Todas las monedas", "No existe esa moneda. Prueba con un código (USD) o un país (Turquía).", "Buscar moneda o país", "Copiado. Pégalo en cualquier chat", "No se pudo copiar", "Deja al menos dos monedas", "Hasta 6 monedas", "tipo de cambio al {d}", "Idioma", "el importe se introduce aquí", "hacer principal", "Subir", "Bajar", "Quitar", "Borrar", "Eliminar", "Dividir", "Multiplicar", "Menos", "Más", "Calcular", "Coma decimal", "Porcentaje"];
+RAW.fr=["Taux au {d}", "Outils", "Pourboire, commission et historique", "Fermer", "Ajouter une devise", "Modifier", "Terminé", "Copier", "Emplacement publicitaire 320×50", "Saisissez au clavier :", "calculer", "effacer", "saisissez le montant", "Partager l’addition", "Pourboire et part de chacun", "Montant de l’addition", "Devise de l’addition", "Pourboire", "Personnes", "Moins de personnes", "Plus de personnes", "Addition", "Pourboire {n} %", "Total", "Chacun paie", "+ Devise", "Commission du bureau de change", "Ce que vous recevez vraiment", "vous perdez {x}", "Récents", "Touchez pour restaurer", "Faites un calcul et appuyez sur « = » : il apparaîtra ici.", "Prototype : taux au {d}, source open.er-api.com. Dans l’app, ils sont mis à jour automatiquement.", "Code, devise ou pays", "Populaires", "Toutes les devises", "Devise introuvable. Essayez un code (USD) ou un pays (Turquie).", "Rechercher une devise ou un pays", "Copié. Collez-le dans n’importe quelle discussion", "Copie impossible", "Gardez au moins deux devises", "Jusqu’à 6 devises", "taux au {d}", "Langue", "le montant se saisit ici", "définir comme principale", "Monter", "Descendre", "Retirer", "Effacer", "Supprimer", "Diviser", "Multiplier", "Moins", "Plus", "Calculer", "Virgule", "Pourcentage"];
+RAW.de=["Kurse vom {d}", "Werkzeuge", "Trinkgeld, Gebühr und Verlauf", "Schließen", "Währung hinzufügen", "Bearbeiten", "Fertig", "Kopieren", "Werbefläche 320×50", "Über die Tastatur eingeben:", "berechnen", "löschen", "Betrag eingeben", "Rechnung teilen", "Trinkgeld und Anteil pro Person", "Rechnungsbetrag", "Rechnungswährung", "Trinkgeld", "Personen", "Weniger Personen", "Mehr Personen", "Rechnung", "Trinkgeld {n} %", "Gesamt", "Pro Person", "+ Währung", "Gebühr der Wechselstube", "Was Sie tatsächlich erhalten", "Sie verlieren {x}", "Zuletzt", "Zum Wiederherstellen tippen", "Rechnen Sie etwas und drücken Sie „=“ – das Ergebnis erscheint hier.", "Prototyp: Kurse vom {d}, Quelle open.er-api.com. In der App werden sie automatisch aktualisiert.", "Code, Währung oder Land", "Beliebt", "Alle Währungen", "Diese Währung gibt es nicht. Versuchen Sie einen Code (USD) oder ein Land (Türkei).", "Währung oder Land suchen", "Kopiert. In einen beliebigen Chat einfügen", "Kopieren fehlgeschlagen", "Mindestens zwei Währungen behalten", "Bis zu 6 Währungen", "Kurs vom {d}", "Sprache", "hier wird der Betrag eingegeben", "als Hauptwährung festlegen", "Nach oben", "Nach unten", "Entfernen", "Löschen", "Rückschritt", "Teilen", "Multiplizieren", "Minus", "Plus", "Berechnen", "Komma", "Prozent"];
+const NOTE={"ru": "Источник курсов: open.er-api.com. Обновлено {d}.", "en": "Rates: open.er-api.com. Updated {d}.", "ky": "Курстардын булагы: open.er-api.com. Жаңыланды: {d}.", "kk": "Бағам көзі: open.er-api.com. Жаңартылды: {d}.", "uz": "Kurslar manbasi: open.er-api.com. Yangilangan: {d}.", "tr": "Kur kaynağı: open.er-api.com. Güncellendi: {d}.", "pt": "Fonte das cotações: open.er-api.com. Atualizado em {d}.", "es": "Fuente de los tipos: open.er-api.com. Actualizado el {d}.", "fr": "Source des taux : open.er-api.com. Mis à jour le {d}.", "de": "Kursquelle: open.er-api.com. Aktualisiert am {d}."};
+const TX={};for(const l in RAW){if(RAW[l].length!==K.length)console.error('len',l,RAW[l].length,K.length);TX[l]=Object.fromEntries(K.map((k,i)=>[k,RAW[l][i]]));TX[l].note=NOTE[l]}
+
+if(!S.lang||!LANGS.some(l=>l[0]===S.lang)){const n=(navigator.language||'ru').slice(0,2).toLowerCase();S.lang=LANGS.some(l=>l[0]===n)?n:(['be','uk','tg','az','hy','ka'].includes(n)?'ru':'en')}
+const LOC=()=>(LANGS.find(l=>l[0]===S.lang)||LANGS[0])[2];
+const CIS=['ky','kk','uz'];
+const ok=(F,l)=>{try{return F.supportedLocalesOf([l]).length>0}catch(e){return false}};
+const numOk=l=>ok(Intl.NumberFormat,l)&&!(CIS.includes(S.lang)&&(1.5).toLocaleString(l).includes('.'));
+const LOCN=()=>numOk(LOC())?LOC():(CIS.includes(S.lang)?'ru-RU':'en-US');
+const dnOk=l=>{try{return ok(Intl.DisplayNames,l)&&new Intl.DisplayNames([l],{type:'currency'}).of('KGS')!==new Intl.DisplayNames(['en'],{type:'currency'}).of('KGS')}catch(e){return false}};
+const MON={ky:['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'],kk:['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'],uz:['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr']};
+const DATEFIX={get ky(){return `${RD.getFullYear()}-жылдын ${RD.getDate()}-${MON.ky[RD.getMonth()]}`},get kk(){return `${RD.getFullYear()} жылғы ${RD.getDate()} ${MON.kk[RD.getMonth()]}`},get uz(){return `${RD.getFullYear()}-yil ${RD.getDate()}-${MON.uz[RD.getMonth()]}`}};
+const t=(k,v={})=>String(TX[S.lang]?.[k]??TX.en[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+let RD=new Date(2026,11,11);
+const dstr=o=>{if(o)return new Intl.DateTimeFormat(LOCN(),o).format(RD);try{const r=new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric'}).format(RD);if(DATEFIX[S.lang]&&(/M12|December/.test(r)||!ok(Intl.DateTimeFormat,LOC())))return DATEFIX[S.lang];return r}catch(e){return DATEFIX[S.lang]||'11.12.2026'}};
+const dec=()=>{try{return (1.5).toLocaleString(LOCN()).replace(/[0-9]/g,'')||','}catch(e){return ','}};
+let DN=null,DR=null,DRen=null;
+function mkDN(){const dl=(S.lang==='en'||dnOk(LOC()))?LOC():(CIS.includes(S.lang)?'ru':'en');try{DN=new Intl.DisplayNames([dl],{type:'currency'});DR=new Intl.DisplayNames([dl],{type:'region'});DRen=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){DN=DR=DRen=null}}
+const reg=c=>c==='EUR'?'EU':c.slice(0,2);
+const cap=n=>n.charAt(0).toLocaleUpperCase(LOCN())+n.slice(1);
+const cn=c=>{let n=null;try{n=DN&&DN.of(c)}catch(e){}if(!n||n===c)n=S.lang==='ru'?INFO[c][2]:INFO[c][3];return cap(n)};
+const rn=c=>{let n=null;try{n=DR&&DR.of(reg(c))}catch(e){}return n&&n!==reg(c)?n:''};
+const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const hay=c=>{let en='';try{en=DRen?DRen.of(reg(c[0])):''}catch(e){}return norm([c[0],c[2],c[3],c[4],cn(c[0]),rn(c[0]),en].join(' '))};
+
+const calc=e=>{const x=e.replace(/×/g,'*').replace(/÷/g,'/').replace(/,/g,'.').replace(/[+\-*/.]+$/,'');if(!x)return 0;if(!/^[0-9+\-*/. ]+$/.test(x))return NaN;try{const v=Function('"use strict";return('+x+')')();return isFinite(v)?v:NaN}catch(_){return NaN}};
+const fmt=(v,c)=>{if(!isFinite(v))return '—';const d=NODEC.has(c)?0:(Math.abs(v)<1&&v!==0?4:2);return v.toLocaleString(LOCN(),{minimumFractionDigits:NODEC.has(c)?0:(v%1?2:0),maximumFractionDigits:d}).replace(/ /g,' ')};
+const rfmt=v=>v.toLocaleString(LOCN(),{maximumSignificantDigits:v>=100?6:4}).replace(/\u00a0/g,' ');
+const conv=(v,from,to)=>{let r=v/R[from]*R[to];if(from!==to)r*=1-S.fee/100;return r};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let last={},first=true,just=null,pulse=false;
+const sz=t=>t.length<=9?30:t.length<=12?26:t.length<=15?21:17;
+function render(){
+ const old={};document.querySelectorAll('#list .t').forEach(el=>old[el.dataset.c]=el.getBoundingClientRect().top);
+ const v=calc(S.expr),showExpr=/[+\-×÷]/.test(S.expr);
+ $('list').classList.toggle('editing',editing);
+ $('list').innerHTML=S.list.map(c=>{const on=c===S.act,a=on?v:conv(v,S.act,c),one=conv(1,S.act,c),i_=INFO[c],txt=fmt(a,c);
+  return `<div class="t${on?' on':''}${on&&just===c?' just':''}" data-c="${c}" style="--i:${S.list.indexOf(c)}"><button class="hit" aria-label="${esc(cn(c))}, ${txt}, ${on?t('inputHere'):t('makeMain')}" ${editing?'tabindex="-1"':''}></button><div class="stub"><img class="flag" src="flags/${c.slice(0,2).toLowerCase()}.svg" alt="" loading="lazy"><span class="code">${c}</span></div><div class="cut"></div><div class="body">${on&&showExpr?`<div class="expr">${esc(S.expr.replace(/,/g,dec()))}</div>`:''}<div class="amt${on&&fresh?' sel':''}${on&&pulse?' done':''}" data-k="${c}" style="font-size:${sz(txt)}px"><span>${txt}</span></div><div class="meta"><span class="nm">${esc(cn(c))} · ${esc(i_[1])}</span><span class="rt">${on?t('typing'):'1 '+S.act+' = '+rfmt(one)}</span></div><div class="edit"><button data-mv="-1" aria-label="${t('up')} ${c}">↑</button><button data-mv="1" aria-label="${t('down')} ${c}">↓</button><button data-rm aria-label="${t('remove')} ${c}">✕</button></div></div></div>`}).join('');
+ document.querySelectorAll('.amt').forEach(el=>{const k=el.dataset.k;if(!pulse&&last[k]!==undefined&&last[k]!==el.textContent)el.classList.add('flip');last[k]=el.textContent});
+ if(first){first=false;$('list').classList.add('intro');setTimeout(()=>$('list').classList.remove('intro'),1200)}
+ else if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('#list .t').forEach(el=>{const o=old[el.dataset.c];if(o===undefined){el.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});return}const d=o-el.getBoundingClientRect().top;if(Math.abs(d)>2)el.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})});
+ just=null;pulse=false;
+ $('editBtn').textContent=editing?t('done'):t('edit');$('editBtn').classList.toggle('on',editing);
+ tools();
+}
+
+const KEYS=['C','⌫','÷','×','7','8','9','−','4','5','6','+','1','2','3','=','0','00',',','%'];
+const KL={'C':'kC','⌫':'kBk','÷':'kDiv','×':'kMul','−':'kMin','+':'kPlus','=':'kEq',',':'kDec','%':'kPct'};
+function renderPad(){$('pad').innerHTML=KEYS.map(k=>`<button class="${/[÷×−+%]/.test(k)?'op':k==='='?'eq':''}" data-k="${k}" aria-label="${KL[k]?t(KL[k]):k}">${k===','?dec():k}</button>`).join('')}
+function key(k){
+ try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
+ let e=S.expr;
+ if(k==='C')e='0';
+ else if(k==='⌫')e=e.length>1?e.slice(0,-1):'0';
+ else if(k==='='){const v=calc(e);if(isFinite(v)){e=String(Math.round(v*1e6)/1e6);pushHist(v)}}
+ else if(k==='%'){const v=calc(e);if(isFinite(v))e=String(v/100)}
+ else if(fresh&&/^[0-9,]|^00$/.test(k)){e=k===','?'0,':k==='00'?'0':k}
+ else{const ch=k==='−'?'-':k;
+  if(/[+\-×÷]/.test(ch)){if(/[+\-×÷]$/.test(e))e=e.slice(0,-1);e+=ch}
+  else if(ch===','){const seg=e.split(/[+\-×÷]/).pop();if(!seg.includes(','))e+=seg===''?'0,':','}
+  else e=(e==='0'?'':e)+ch;}
+ fresh=k==='=';
+ if(e.length>24||/\d{13}$/.test(e.replace(/[ ,]/g,'')))return;
+ if(k==='=')pulse=true;
+ S.expr=e;save();render();
+}
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
+document.addEventListener('keydown',e=>{if($('sheet').classList.contains('open')||e.target.tagName==='INPUT')return;const m={'Enter':'=','Backspace':'⌫','Escape':'C','*':'×','/':'÷','-':'−','.':',',',':','};const k=m[e.key]||e.key;if(KEYS.includes(k)){e.preventDefault();key(k)}});
+
+function pushHist(v){const t=S.list.find(c=>c!==S.act)||'USD';S.hist=[{a:S.act,v,t,r:conv(v,S.act,t)},...S.hist].slice(0,20)}
+
+$('list').addEventListener('click',e=>{const t=e.target.closest('.t');if(!e.target.closest('button'))return;if(!t)return;const c=t.dataset.c;
+ const mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
+ if(mv){const i=S.list.indexOf(c),j=i+ +mv.dataset.mv;if(j>=0&&j<S.list.length){[S.list[i],S.list[j]]=[S.list[j],S.list[i]]}save();render();return}
+ if(rm){if(S.list.length<=2){toast(t('minTwo'));return}S.list=S.list.filter(x=>x!==c);if(S.act===c)S.act=S.list[0];save();render();return}
+ if(editing)return;
+ if(c!==S.act){const v=calc(S.expr);S.expr=String(Math.round(conv(isFinite(v)?v:0,S.act,c)*100)/100).replace('.',',');S.act=c;fresh=true;just=c;save();render()}else{fresh=true;render()}});
+$('editBtn').onclick=()=>{editing=!editing;render()};
+
+function sheetList(){
+ const q=norm($('q').value.trim());
+ const pop=['USD','EUR','RUB','KGS','KZT','CNY','TRY','AED'];
+ const all=C.filter(c=>!q||hay(c).includes(q));
+ const out=(arr)=>arr.map(c=>{const has=S.list.includes(c[0]);return `<button class="ci" data-c="${c[0]}" aria-pressed="${has}"><img class="flag" src="flags/${c[0].slice(0,2).toLowerCase()}.svg" alt="" loading="lazy"><span class="cc">${c[0]}</span><span>${esc(cn(c[0]))}<small>${esc(rn(c[0])||c[3])} · ${esc(c[1])}</small></span><span class="ck${has?' y':''}" aria-hidden="true">${has?'✓':''}</span></button>`}).join('');
+ $('cl').innerHTML=q?(out(all)||`<p class="note" style="padding:10px">${t('notFound')}</p>`):`<div class="lab">${t('popular')}</div>`+out(pop.map(p=>INFO[p]))+`<div class="lab">${t('all')}</div>`+out(C.filter(c=>!pop.includes(c[0])));
+}
+$('addBtn').onclick=()=>{$('q').value='';sheetList();$('sheet').classList.add('open');setTimeout(()=>$('q').focus(),50)};
+const closeSheet=()=>{$('sheet').classList.remove('open');$('addBtn').focus()};$('closeSheet').onclick=closeSheet;
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});$('sheet').addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('q').addEventListener('input',sheetList);
+$('cl').addEventListener('click',e=>{const b=e.target.closest('.ci');if(!b)return;const c=b.dataset.c;
+ if(S.list.includes(c)){if(S.list.length>2){S.list=S.list.filter(x=>x!==c);if(S.act===c)S.act=S.list[0]}}else S.list.push(c);
+ save();sheetList();render()});
+
+$('shareBtn').onclick=async()=>{const v=calc(S.expr);const lines=S.list.filter(c=>c!==S.act).map(c=>`= ${fmt(conv(v,S.act,c),c)} ${c}`);
+ const txt=`${fmt(v,S.act)} ${S.act}\n${lines.join('\n')}\n(${t('rateOn',{d:dstr({dateStyle:'short'})})} · Tolpar)`;
+ try{await navigator.clipboard.writeText(txt);toast(t('copied'))}catch(_){toast(t('copyFail'))}};
+
+let tip=10,ppl=3;
+const fl=c=>`flags/${c.slice(0,2).toLowerCase()}.svg`;
+$('tips').innerHTML=[0,5,10,15,20].map(p=>`<button data-p="${p}">${p}%</button>`).join('');
+$('fees').innerHTML=[0,1,2,3,5].map(p=>`<button data-f="${p}">${p}%</button>`).join('');
+$('tips').onclick=e=>{const b=e.target.closest('button');if(b){tip=+b.dataset.p;tools()}};
+$('fees').onclick=e=>{const b=e.target.closest('button');if(b){S.fee=+b.dataset.f;save();render()}};
+$('bill').addEventListener('input',tools);
+$('pMinus').onclick=()=>{ppl=Math.max(1,ppl-1);tools()};$('pPlus').onclick=()=>{ppl=Math.min(30,ppl+1);tools()};
+const man='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7z"/></svg>';
+function tools(){
+ if(!S.billCur||!R[S.billCur])S.billCur=S.act;
+ const A=S.billCur,bill=+$('bill').value||0,tv=bill*tip/100,tot=bill+tv,each=tot/ppl;
+ $('tipCur').textContent=A;$('billFlag').src=fl(A);
+ document.querySelectorAll('#tips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===tip));
+ document.querySelectorAll('#fees button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===S.fee));
+ $('ppl').textContent=ppl;$('pplIcons').innerHTML=man.repeat(Math.min(ppl,12))+(ppl>12?'<span style="font-size:13px">+'+(ppl-12)+'</span>':'');
+ $('rBill').textContent=fmt(bill,A)+' '+A;$('rTipL').textContent=t('tipN',{n:tip});$('rTip').textContent=fmt(tv,A)+' '+A;$('rTot').textContent=fmt(tot,A)+' '+A;
+ $('rEach').textContent=fmt(each,A)+' '+A;
+ if(!Array.isArray(S.splitAlt))S.splitAlt=S.list.filter(c=>c!==S.act).slice(0,3);
+ $('rAlt').innerHTML=S.splitAlt.filter(c=>c!==A&&R[c]).map(c=>`<span><img class="flag" src="${fl(c)}" alt=""><i>${fmt(each/R[A]*R[c],c)} ${c}</i><button class="x" data-rmalt="${c}" aria-label="${t('remove')} ${c}">✕</button></span>`).join('')+`<button class="addc" id="addAlt" aria-expanded="${$('altMenu').classList.contains('open')}">${t('addCur')}</button>`;
+ const o=S.list.find(c=>c!==A)||'USD',base=[100,1000,10000,100000].find(x=>x/R[A]*R[o]>=20)||100,full=base/R[A]*R[o],net=full*(1-S.fee/100);
+ $('feeEx').innerHTML=`<span>${fmt(base,A)} ${A} →</span><span style="text-align:right"><b>${fmt(net,o)} ${o}</b>${S.fee?`<br><span class="lost">${t('lose',{x:fmt(full-net,o)+' '+o})}</span>`:''}</span>`;
+ $('hist').innerHTML=S.hist.length?S.hist.map((h,i)=>`<button class="hrow" data-h="${i}"><img class="flag" src="${fl(h.a)}" alt=""><span>${fmt(h.v,h.a)} ${h.a}</span><b>${fmt(h.r,h.t)} ${h.t}</b></button>`).join(''):`<div class="empty"><kbd>=</kbd><span>${t('emptyHist')}</span></div>`;
+}
+
+function billMenu(open){const m=$('billMenu');m.classList.toggle('open',open);$('billCurBtn').setAttribute('aria-expanded',open);
+ if(!open)return;const codes=[...new Set([...S.list,'USD','EUR','RUB','KGS','KZT','CNY','TRY','AED'])];
+ m.innerHTML=codes.map(c=>`<button role="option" data-bc="${c}" aria-selected="${c===S.billCur}"><img class="flag" src="${fl(c)}" alt=""><b>${c}</b><span>${esc(cn(c))}</span></button>`).join('');
+ m.querySelector('[aria-selected=true]')?.focus()}
+$('billCurBtn').onclick=e=>{e.stopPropagation();billMenu(!$('billMenu').classList.contains('open'))};
+$('billMenu').addEventListener('click',e=>{const b=e.target.closest('[data-bc]');if(!b)return;e.stopPropagation();S.billCur=b.dataset.bc;save();billMenu(false);tools();$('billCurBtn').focus()});
+document.addEventListener('click',e=>{if(!e.target.closest('.billIn'))billMenu(false)});
+$('billMenu').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();billMenu(false);$('billCurBtn').focus()}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const bs=[...$('billMenu').querySelectorAll('button')],i=bs.indexOf(document.activeElement);bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}});
+
+function altList(){const q=norm($('altQ').value.trim());const pop=['USD','EUR','RUB','KGS','KZT','CNY','TRY','AED'];
+ const arr=q?C.filter(c=>hay(c).includes(q)):[...new Set([...S.splitAlt,...S.list,...pop])].map(c=>INFO[c]);
+ $('altList').innerHTML=arr.filter(c=>c[0]!==S.billCur).map(c=>`<button role="option" data-alt="${c[0]}" aria-selected="${S.splitAlt.includes(c[0])}"><img class="flag" src="${fl(c[0])}" alt=""><b>${c[0]}</b><span>${esc(cn(c[0]))}</span></button>`).join('')||`<p class="note" style="padding:8px">${t('notFound')}</p>`}
+function altMenu(open){$('altMenu').classList.toggle('open',open);const b=$('addAlt');if(b)b.setAttribute('aria-expanded',open);if(open){$('altQ').value='';altList();$('altQ').focus()}}
+$('rAlt').addEventListener('click',e=>{e.stopPropagation();const x=e.target.closest('[data-rmalt]');if(x){S.splitAlt=S.splitAlt.filter(c=>c!==x.dataset.rmalt);save();tools();return}
+ if(e.target.closest('#addAlt'))altMenu(!$('altMenu').classList.contains('open'))});
+$('altQ').addEventListener('input',altList);
+$('altMenu').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-alt]');if(!b)return;const c=b.dataset.alt;
+ if(S.splitAlt.includes(c))S.splitAlt=S.splitAlt.filter(x=>x!==c);else{if(S.splitAlt.length>=6){toast(t('max6'));return}S.splitAlt.push(c)}
+ save();tools();altList()});
+$('altMenu').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();altMenu(false);$('addAlt')?.focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#altMenu'))altMenu(false)});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('.hrow');if(!b)return;const h=S.hist[+b.dataset.h];if(!S.list.includes(h.a))S.list.unshift(h.a);S.act=h.a;fresh=true;S.expr=String(Math.round(h.v*100)/100).replace('.',',');save();render();if(innerWidth<1280)$('closeSide').click()});
+$('toolsBtn').onclick=()=>{$('side').classList.add('open');$('closeSide').focus()};
+$('closeSide').onclick=()=>{$('side').classList.remove('open');$('toolsBtn').focus()};
+let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),2200)}
+
+function applyLang(){
+ mkDN();document.documentElement.lang=S.lang;
+ document.querySelectorAll('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
+ document.querySelectorAll('[data-ip]').forEach(el=>el.placeholder=t(el.dataset.ip));
+ document.querySelectorAll('[data-ia]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.ia)));
+ $('upd').textContent=t('upd',{d:dstr({day:'2-digit',month:'2-digit',year:'numeric'})});$('protoNote').textContent=t('note',{d:dstr()})+' ';const at=document.createElement('a');at.href='https://www.exchangerate-api.com';at.textContent='Rates By Exchange Rate API';at.target='_blank';at.rel='noopener';at.style.color='inherit';$('protoNote').append(at);
+ $('langCode').textContent=S.lang.toUpperCase();$('langFlag').src=`flags/${LFLAG[S.lang]}.svg`;
+ renderPad();render();if($('sheet').classList.contains('open'))sheetList();
+}
+function langMenu(open){const m=$('langMenu');m.classList.toggle('open',open);$('langBtn').setAttribute('aria-expanded',open);
+ if(!open)return;m.innerHTML=LANGS.map(l=>`<button role="option" data-lang="${l[0]}" aria-selected="${l[0]===S.lang}" lang="${l[0]}"><img class="flag" src="flags/${LFLAG[l[0]]}.svg" alt=""><span>${l[1]}</span></button>`).join('');m.querySelector('[aria-selected=true]')?.focus()}
+$('langBtn').onclick=e=>{e.stopPropagation();langMenu(!$('langMenu').classList.contains('open'))};
+$('langMenu').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;e.stopPropagation();S.lang=b.dataset.lang;save();langMenu(false);applyLang();$('langBtn').focus()});
+$('langMenu').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();langMenu(false);$('langBtn').focus()}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const bs=[...$('langMenu').querySelectorAll('button')],i=bs.indexOf(document.activeElement);bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#langMenu'))langMenu(false)});
+
+/* Живые курсы: open.er-api.com (бесплатно, без ключа, обновление раз в сутки). Без сети — последние сохранённые. */
+function setRates(rates,unix){let n=0;for(const c in R)if(typeof rates[c]==='number'&&rates[c]>0){R[c]=rates[c];n++}if(n>10&&unix)RD=new Date(unix*1000);return n>10}
+try{const c=JSON.parse(localStorage.getItem('tolpar_rates')||'null');if(c&&c.unix*1000>RD.getTime())setRates(c.rates,c.unix)}catch(e){}
+async function loadRates(){
+ if(!/^https?:$/.test(location.protocol))return;
+ try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),8000);
+  const r=await fetch('https://open.er-api.com/v6/latest/USD',{signal:ctl.signal,cache:'no-store'});clearTimeout(tm);
+  const j=await r.json();if(j&&j.result==='success'&&setRates(j.rates,j.time_last_update_unix)){
+   try{localStorage.setItem('tolpar_rates',JSON.stringify({rates:j.rates,unix:j.time_last_update_unix}))}catch(e){}
+   applyLang()}}catch(e){/* офлайн или нет доступа — остаёмся на сохранённых курсах */}
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+applyLang();
+loadRates();
+setInterval(loadRates,6*36e5);
+}
+</script>
+</body>
+</html>

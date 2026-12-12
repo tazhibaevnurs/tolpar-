@@ -1,0 +1,37 @@
+# Tolpar — currency converter for travelers
+# AI search crawlers are allowed so Tolpar can be cited in ChatGPT, Claude and Perplexity answers.
+
+# Search engines (classic search + AI answers)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# AI search and user-initiated fetches
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+# Model training crawlers: allowed by default. To opt out, change "Allow" to "Disallow".
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://tolpar.app/sitemap.xml
