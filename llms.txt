@@ -8,6 +8,9 @@ Rates come from ExchangeRate-API (open.er-api.com) and are updated once a day. T
 
 - [Currency converter](https://tolpar.app/): convert between 51 currencies with flags, search by country, custom calculator keypad
 - [USD to MXN](https://tolpar.app/usd-to-mxn/): US dollars to Mexican pesos at the mid-market rate
+- [Tipping in 30 destinations](https://tolpar.app/tipping/): a calculator and a short note for restaurants, taxis, hotels, and guides. General practice, checked 13 December 2026
+- [About](https://tolpar.app/about/): who publishes Tolpar
+- [Methodology](https://tolpar.app/methodology/): where the rates come from and what the tipping notes are not
 - [Bill splitting and tips](https://tolpar.app/): split a bill between people and add a tip in any currency
 - [Exchange fee estimate](https://tolpar.app/): see how much you actually receive after an exchange desk or bank markup
 

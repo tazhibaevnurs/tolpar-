@@ -295,28 +295,10 @@ def write_site(root, rates, updated):
     site = root / "sitemaps"
     site.mkdir(exist_ok=True)
     (site / "pairs.xml").write_text(pairs_sitemap(pages), encoding="utf-8")
-    (site / "main.xml").write_text(
-        """<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://tolpar.app/</loc>
-    <lastmod>2026-12-13</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-</urlset>
-""",
-        encoding="utf-8",
-    )
-    (root / "sitemap.xml").write_text(
-        """<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap><loc>https://tolpar.app/sitemaps/main.xml</loc></sitemap>
-  <sitemap><loc>https://tolpar.app/sitemaps/pairs.xml</loc></sitemap>
-</sitemapindex>
-""",
-        encoding="utf-8",
-    )
+    from build_guides import MAIN_SITEMAP, SITEMAP_INDEX
+
+    (site / "main.xml").write_text(MAIN_SITEMAP, encoding="utf-8")
+    (root / "sitemap.xml").write_text(SITEMAP_INDEX, encoding="utf-8")
     index = root / "index.html"
     index.write_text(splice_pairs(index.read_text(encoding="utf-8"), homepage_links(pages)), encoding="utf-8")
     return pages

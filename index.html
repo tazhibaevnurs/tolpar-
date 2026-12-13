@@ -127,6 +127,12 @@ body{background:var(--lake)}
 .kbd{display:none;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:12px;font-size:13px;color:var(--mute)}
 .kbd kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:var(--glass2);border:1px solid var(--rim);font:600 12px "Golos Text",system-ui,sans-serif;color:var(--ink)}
 .ad{border:1.5px dashed light-dark(rgba(11,79,108,.25),rgba(255,255,255,.2));border-radius:12px;height:44px;display:grid;place-items:center;font-size:13px;color:var(--mute);margin-bottom:10px}
+.consent{display:grid;gap:8px;margin-bottom:10px;font-size:13px;line-height:1.4}
+.consent[hidden]{display:none}
+.consent p{margin:0}
+.consent div{display:flex;gap:8px}
+.consent button{border-radius:999px;padding:8px 12px;font-weight:700;border:1px solid var(--rim);background:transparent;color:inherit}
+#consent-yes{background:var(--sun);color:#0a1f2b;border-color:transparent}
 .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pad button{min-height:56px;border-radius:16px;background:var(--glass2);box-shadow:inset 0 1px 0 var(--rim);font-size:23px;font-weight:500;transition:transform .08s}
 .pad button{transition:transform .12s cubic-bezier(.3,.7,.2,1),background .2s}
@@ -137,7 +143,14 @@ body{background:var(--lake)}
 .toast.show{transform:translateX(-50%)}
 </style>
 <div class="drawer">
-<div class="ad" data-i="ad"></div>
+<div id="consent" class="consent" role="region" aria-label="Advertising">
+  <p>One banner can sit in the dashed box, and only after you allow it. Allowing it does not load an ad: none is connected yet. Реклама не включается без вашего согласия.</p>
+  <div>
+    <button type="button" id="consent-yes">Allow later</button>
+    <button type="button" id="consent-no">Keep off</button>
+  </div>
+</div>
+<div class="ad" id="tolpar-ad"><span data-i="ad"></span></div>
 <div class="pad" id="pad"></div>
 <div class="kbd" aria-hidden="true"><span data-i="kbdHint"></span> <span><kbd>0–9</kbd> <kbd>+ − * /</kbd></span><span><kbd>Enter</kbd> <span data-i="calc"></span></span><span><kbd>Esc</kbd> <span data-i="clear"></span></span></div>
 </div>
@@ -262,6 +275,14 @@ body{background:var(--lake)}
     <li><a href="/usd-to-thb/">USD to THB</a></li>
     <li><a href="/usd-to-try/">USD to TRY</a></li>
     <!-- pairs:end -->
+  </ul>
+</nav>
+<nav class="pairs" aria-label="Guides">
+  <h2>Guides</h2>
+  <ul>
+    <li><a href="/tipping/">Tipping by country</a></li>
+    <li><a href="/about/">About</a></li>
+    <li><a href="/methodology/">Methodology</a></li>
   </ul>
 </nav>
 
@@ -509,6 +530,18 @@ applyLang();
 loadRates();
 setInterval(loadRates,6*36e5);
 }
+(function(){
+  var key='tolpar-ads';
+  var bar=document.getElementById('consent');
+  if(!bar)return;
+  var saved=null;
+  try{saved=localStorage.getItem(key)}catch(e){}
+  if(saved==='yes'||saved==='no')bar.hidden=true;
+  var yes=document.getElementById('consent-yes');
+  var no=document.getElementById('consent-no');
+  if(yes)yes.addEventListener('click',function(){try{localStorage.setItem(key,'yes')}catch(e){}bar.hidden=true});
+  if(no)no.addEventListener('click',function(){try{localStorage.setItem(key,'no')}catch(e){}bar.hidden=true});
+})();
 </script>
 </body>
 </html>
